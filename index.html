@@ -8,39 +8,72 @@
     body {
       font-family: 'Courier New', monospace;
       padding: 20px;
-      background: #f5f5f5;
+      background: #f9f9f9;
+      margin: 0;
     }
     .container {
-      max-width: 800px;
+      max-width: 900px;
       margin: 0 auto;
       background: white;
-      padding: 20px;
-      border-radius: 8px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    h2 {
+      text-align: center;
+      margin-top: 0;
     }
     textarea {
       width: 100%;
-      min-height: 120px;
+      min-height: 180px; /* 更高 */
       font-family: inherit;
-      padding: 8px;
+      padding: 12px;
       margin: 10px 0;
       box-sizing: border-box;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 14px;
     }
     #sqlOutput {
       background: #f8f8f8;
-      padding: 12px;
+      padding: 16px;
       border: 1px solid #ddd;
-      border-radius: 4px;
+      border-radius: 6px;
       white-space: pre-wrap;
       word-break: break-all;
-      min-height: 80px;
-      max-height: 300px;
+      min-height: 120px; /* 更高 */
+      max-height: 400px;
       overflow: auto;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .btn-group {
+      margin: 15px 0;
     }
     button {
-      margin: 5px 5px 0 0;
-      padding: 6px 12px;
+      margin: 0 8px 8px 0;
+      padding: 8px 16px;
       cursor: pointer;
+      font-size: 14px;
+      border: none;
+      border-radius: 4px;
+      background: #007bff;
+      color: white;
+    }
+    button:hover {
+      background: #0069d9;
+    }
+    button.secondary {
+      background: #6c757d;
+    }
+    button.secondary:hover {
+      background: #5a6268;
+    }
+    button.copy {
+      background: #28a745;
+    }
+    button.copy:hover {
+      background: #218838;
     }
   </style>
 </head>
@@ -53,9 +86,12 @@
 Preparing: SELECT * FROM user WHERE id = ? AND name = ?
 Parameters: 123(Integer), Alice(String)
 "></textarea>
-    <br>
-    <button onclick="convert()">🔄 转换</button>
-    <button onclick="copyResult()">📋 复制结果</button>
+
+    <div class="btn-group">
+      <button onclick="convert()">🔄 转换</button>
+      <button class="copy" onclick="copyResult()">📋 复制结果</button>
+      <button class="secondary" onclick="clearAll()">🗑️ 清空</button>
+    </div>
 
     <h3>转换结果：</h3>
     <div id="sqlOutput">点击“转换”查看结果</div>
@@ -64,10 +100,14 @@ Parameters: 123(Integer), Alice(String)
   <script>
     function convert() {
       const text = document.getElementById('logInput').value;
+      if (!text.trim()) {
+        alert('⚠️ 请输入日志内容');
+        return;
+      }
+
       let stmt = '';
       let paramsList = [];
 
-      // 提取 Preparing 行
       const prepIndex = text.indexOf('Preparing: ');
       if (prepIndex === -1) {
         alert('❌ 未找到 "Preparing: " 行');
@@ -77,7 +117,6 @@ Parameters: 123(Integer), Alice(String)
       if (endPrep === -1) endPrep = text.length;
       stmt = text.substring(prepIndex + 'Preparing: '.length, endPrep).trim();
 
-      // 提取 Parameters 行
       const paramIndex = text.indexOf('Parameters: ');
       if (paramIndex !== -1) {
         let endParam = text.indexOf('\n', paramIndex);
@@ -86,7 +125,6 @@ Parameters: 123(Integer), Alice(String)
         paramsList = paramStr.split(',').map(p => p.trim()).filter(p => p);
       }
 
-      // 替换 ? 占位符
       for (let p of paramsList) {
         let value = p;
         let type = '';
@@ -111,11 +149,11 @@ Parameters: 123(Integer), Alice(String)
         alert('⚠️ 没有可复制的内容');
         return;
       }
-      navigator.clipboard.writeText(result).then(() => {
-        alert('✅ 已复制到剪贴板！');
-      }).catch(err => {
-        console.error('复制失败:', err);
-        // 降级方案（兼容旧浏览器）
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(result).then(() => {
+          alert('✅ 已复制到剪贴板！');
+        });
+      } else {
         const textarea = document.createElement('textarea');
         textarea.value = result;
         document.body.appendChild(textarea);
@@ -123,7 +161,12 @@ Parameters: 123(Integer), Alice(String)
         document.execCommand('copy');
         document.body.removeChild(textarea);
         alert('✅ 已复制（兼容模式）');
-      });
+      }
+    }
+
+    function clearAll() {
+      document.getElementById('logInput').value = '';
+      document.getElementById('sqlOutput').textContent = '点击“转换”查看结果';
     }
   </script>
 </body>
